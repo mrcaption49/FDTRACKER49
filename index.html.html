@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FD Tracker</title>
+<meta name="claude:search" content="A fixed deposit tracker where you add FDs from different banks and see total invested, maturity value, interest and days left. A summary sidebar with sized blocks of money by bank sits beside deposit cards with progress circles.">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14262e;--mute:#5b6e76;--line:#d3dde1;--acc:#0b6e69;--on:#fff;--warn:#a85a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1b20;--card:#17272e;--ink:#e7f0f2;--mute:#93a8b0;--line:#2b4048;--acc:#4cc3b8;--on:#06211f;--warn:#f0a84e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1b20;--card:#17272e;--ink:#e7f0f2;--mute:#93a8b0;--line:#2b4048;--acc:#4cc3b8;--on:#06211f;--warn:#f0a84e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Anek Latin",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+aside,section{display:grid;gap:14px;min-width:0}
+h1{font-size:1.1rem;margin:0}h2{font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+header{background:#0c4f4c;color:#f2fbfa;border-radius:16px;padding:20px}
+header .mute{color:#b4d9d6}
+.total{font-size:2.6rem;font-weight:700;line-height:1.1;margin:12px 0 0}
+.sum{display:grid;gap:8px;margin-top:14px;border-top:1px solid #ffffff33;padding-top:12px}
+.sum b{display:block;font-size:1.2rem}
+.mute{color:var(--mute);font-size:.9rem}
+.panel,form,article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+[hidden]{display:none!important}
+.ring{border-radius:50%;display:grid;place-items:center;flex:none}
+#map{display:flex;height:200px;margin:12px 0}
+.grp{display:flex;gap:3px;min-width:0;min-height:0}
+.blk{min-width:0;min-height:0;overflow:hidden;border-radius:6px;padding:4px 6px;color:#fff;font-size:.8rem;font-weight:700;line-height:1.2;text-shadow:0 1px 2px #0009;animation:grow .8s backwards}
+@keyframes grow{from{opacity:0;transform:scale(.6)}}
+.leg{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-top:4px}
+.leg i{width:10px;height:10px;border-radius:3px;flex:none}.leg b{margin-left:auto}
+.ring{width:72px;height:72px;background:conic-gradient(var(--c) calc(var(--pc)*1%),var(--line) 0)}
+.ring span{width:56px;height:56px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center;font-weight:700;line-height:1.1}
+.ring small{font-weight:400;font-size:.65rem;color:var(--mute)}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}
+button{cursor:pointer}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar,#sort,.top,.who,.acts{display:flex;gap:8px;align-items:center}
+.bar,#sort{flex-wrap:wrap}
+#sort button{border-radius:20px;padding:4px 12px;font-size:.9rem}
+#sort [aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+label{display:grid;gap:3px;font-size:.85rem;color:var(--mute)}
+#cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+article{border-top:4px solid var(--c);transition:opacity .25s}
+article.gone{opacity:0}article.done{opacity:.75}
+.top{justify-content:space-between}.who{min-width:0}
+.badge{width:44px;height:44px;flex:none;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem}
+img.badge{background:#fff;object-fit:contain;padding:4px}
+.big{font-size:1.7rem;font-weight:700;margin-top:10px}
+.tag{display:inline-block;border:1px solid var(--c);border-radius:20px;padding:1px 10px;font-size:.85rem;margin-top:8px}
+.soon .tag{border-color:var(--warn);color:var(--warn);font-weight:700}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;border-top:1px solid var(--line);padding-top:12px}
+dt{color:var(--mute);font-size:.8rem}dd{margin:0;font-weight:500}
+header h1::before,.coin{content:'₹';display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f5c542;color:#6b4a00;font-weight:700}
+header h1::before{margin-right:8px}
+.pop{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:30;width:max-content;max-width:90%;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:12px 20px;font-weight:700}
+article{transition:transform .2s,box-shadow .2s,opacity .25s}article:hover{box-shadow:0 12px 24px #0002}article.gone{transform:scale(.92)}
+article.in{animation:in .45s backwards}form:not([hidden]){animation:in .3s backwards}
+@keyframes in{from{opacity:0;transform:translateY(16px)}}
+@property --pc{syntax:'<number>';inherits:true;initial-value:0}
+.in .ring{animation:fill 1s .2s backwards}@keyframes fill{from{--pc:0}}
+button{transition:transform .12s,filter .2s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.95)}
+header h1::before{animation:flip 3s linear infinite}@keyframes flip{to{transform:rotateY(360deg)}}
+header{position:relative;overflow:hidden}
+header::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,#ffffff30,transparent);animation:shine 5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{55%,100%{left:130%}}
+.soon .tag{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}
+.pop{animation:popup .4s cubic-bezier(.2,1.6,.4,1) both}@keyframes popup{from{opacity:0;transform:translateY(30px) scale(.7)}}
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orbs i{position:absolute;border-radius:50%;background:var(--acc);opacity:.16;animation:float 16s ease-in-out infinite alternate}
+.orbs i:nth-child(1){width:180px;height:180px;left:-40px;top:12%}
+.orbs i:nth-child(2){width:90px;height:90px;right:6%;top:6%;animation-duration:11s;background:#e08a1e}
+.orbs i:nth-child(3){width:240px;height:240px;right:-80px;top:52%;animation-duration:21s;background:#6a6fd6}
+.orbs i:nth-child(4){width:70px;height:70px;left:18%;top:70%;animation-duration:9s;background:#d2557a}
+.orbs i:nth-child(5){width:130px;height:130px;left:46%;top:88%;animation-duration:14s}
+@keyframes float{50%{transform:translate(60px,-90px) scale(1.15)}to{transform:translate(-50px,-160px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}header::after{display:none}}
+</style></head><body><div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><main>
+<aside>
+<header><h1>FD Tracker</h1>
+<p class="total" id="tp">₹0</p>
+<div class="mute">invested across <span id="cnt">0 deposits</span></div>
+<div class="sum">
+<div><span class="mute">Value at maturity</span><b id="tm">₹0</b></div>
+<div><span class="mute">Interest to earn</span><b id="ti">₹0</b></div>
+<div><span class="mute">Next maturity</span><b id="nx">None</b></div>
+</div></header>
+<div class="panel" id="mix" hidden><h2>Money by bank</h2><div id="key"></div></div>
+</aside>
+<section>
+<div class="bar"><button class="pri" id="add">Add FD</button><button id="pdf" hidden>Download PDF</button><span class="mute" id="st" role="status">Loading…</span></div>
+<form id="f" hidden>
+<label>Bank<input name="bank" required maxlength="40" list="banks" placeholder="SBI, HDFC…"><datalist id="banks"><option>SBI</option><option>HDFC</option><option>ICICI</option><option>Axis</option><option>Kotak</option><option>Bank of Baroda</option><option>Punjab National Bank</option><option>Canara</option><option>IDFC First</option><option>IndusInd</option></datalist></label>
+<label>Nickname (optional)<input name="nick" maxlength="40" placeholder="Emergency fund"></label>
+<label>Principal (₹)<input name="p" type="number" min="1" step="any" required></label>
+<label>Interest rate (% a year)<input name="r" type="number" min="0" max="25" step="0.01" required></label>
+<label>Start date<input name="start" type="date" required></label>
+<label>Years<input name="y" type="number" min="0" max="30" value="1"></label>
+<label>Months<input name="m" type="number" min="0" max="120" value="0"></label>
+<label>Days<input name="d" type="number" min="0" max="3650" value="0"></label>
+<label>Interest<select name="n"><option value="4">Compounded quarterly</option><option value="12">Compounded monthly</option><option value="2">Compounded half-yearly</option><option value="1">Compounded yearly</option><option value="0">Paid out / simple</option></select></label>
+<label>Bank logo (optional)<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<button class="pri">Save FD</button><button type="button" id="cancel">Cancel</button>
+</form>
+<div id="sort" role="group" aria-label="Sort deposits"></div>
+<div id="cards"></div>
+<p class="mute">Maturity values are estimates before TDS and tax. Check your bank’s FD receipt for the exact figure.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.0.0/dist/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),f=$('f');
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const day=s=>{const[y,m,d]=s.split('-');return Date.UTC(y,m-1,d)};
+const show=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL=['#0e9c92','#e08a1e','#6a6fd6','#d2557a','#4a9d4a','#2f86c9'];
+const BRAND={sbi:'#1597d4',hdfc:'#173f8a',icici:'#e8701a',axis:'#a3195b',kotak:'#e0262e','bank of baroda':'#f2541b','punjab national bank':'#8a1538',canara:'#c99400','idfc first':'#6d28d9',indusind:'#8b5a2b'};
+const low=b=>b.trim().toLowerCase();
+const colour=b=>BRAND[low(b)]||COL[[...low(b)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%COL.length];
+const initials=b=>{const w=b.trim().split(/\s+/);return w.length>1?w.filter(x=>!/^(of|and|bank)$/i.test(x)||w.length>2).map(x=>x[0]).join('').slice(0,4).toUpperCase():w[0].slice(0,5).toUpperCase()};
+const badge=b=>{const l=list.find(x=>low(x.bank)===low(b)&&String(x.logo).startsWith('data:image/'))?.logo;return l?`<img class="badge" src="${esc(l)}" alt="">`:`<span class="badge" aria-hidden="true">${esc(initials(b))}</span>`};
+const SORTS=[['end','Maturity date',1],['int','Interest payout',-1],['p','Amount invested',-1],['mat','Maturity amount',-1],['r','Interest rate',-1],['bank','Bank',1]];
+let key='end',dir=1,view=[],saver=null,list=[],editing=null,col=null,ready=false,armed=null,popEl=null;
+function calc(x){
+ const s=new Date(day(x.start)),mo=s.getUTCMonth()+12*x.y+ +x.m,yr=s.getUTCFullYear();
+ const last=new Date(Date.UTC(yr,mo+1,0)).getUTCDate();
+ const end=Date.UTC(yr,mo,Math.min(s.getUTCDate(),last))+x.d*864e5;
+ const days=Math.round((end-s)/864e5),t=days/365,r=x.r/100,n=+x.n;
+ const mat=n?x.p*Math.pow(1+r/n,n*t):x.p*(1+r*t);
+ const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ return{...x,end,days,mat,int:mat-x.p,left:Math.round((end-today)/864e5),done:Math.min(days,Math.max(0,Math.round((today-s)/864e5)))};
+}
+const seen=new Set(),shown={};
+function count(id,to){
+ const el=$(id),from=shown[id]||0;shown[id]=to;
+ if(from===to||still()){el.textContent=inr(to);return}
+ const t0=performance.now();
+ const step=t=>{if(shown[id]!==to)return;const k=Math.min(1,Math.max(0,(t-t0)/800));el.textContent=inr(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);
+}
+function mix(all,tot){
+ const g={};for(const x of all)(g[low(x.bank)]||={name:x.bank.trim(),v:0}).v+=+x.p;
+ const rows=Object.values(g).sort((a,b)=>b.v-a.v);
+ $('mix').hidden=!rows.length;
+ const tree=(a,down)=>{const s=a.reduce((t,r)=>t+r.v,0);
+  if(a.length===1){const pc=Math.round(s/tot*100);return `<div class="blk" style="flex:${s} 1 0;background:${colour(a[0].name)}">${pc>=15?esc(a[0].name)+'<br>'+pc+'%':''}</div>`}
+  let i=1,acc=a[0].v;while(i<a.length-1&&acc+a[i].v<=s/2)acc+=a[i++].v;
+  return `<div class="grp" style="flex:${s} 1 0;flex-direction:${down?'column':'row'}">${tree(a.slice(0,i),!down)}${tree(a.slice(i),!down)}</div>`};
+ $('key').innerHTML=rows.length?`<div id="map" aria-hidden="true">${tree(rows,false)}</div>`+rows.map(r=>`<div class="leg"><i style="background:${colour(r.name)}"></i>${esc(r.name)}<b>${inr(r.v)} (${Math.round(r.v/tot*100)}%)</b></div>`).join(''):'';
+}
+function render(){
+ const all=list.map(calc);
+ $('sort').innerHTML=SORTS.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===key}">${n}${k===key?(dir>0?' ↑':' ↓'):''}</button>`).join('');
+ all.sort((a,b)=>dir*(key==='bank'?a.bank.localeCompare(b.bank):a[key]-b[key]));view=all;$('pdf').disabled=!all.length;
+ const sum=k=>all.reduce((s,x)=>s+ +x[k],0);
+ count('tp',sum('p'));count('tm',sum('mat'));count('ti',sum('int'));mix(all,sum('p'));
+ $('cnt').textContent=all.length+(all.length===1?' deposit':' deposits');
+ const next=all.filter(x=>x.left>=0).sort((a,b)=>a.end-b.end)[0];
+ $('nx').textContent=next?next.bank+', '+show(next.end):'None';
+ $('cards').innerHTML=all.length?all.map((x,i)=>{const pc=x.days?Math.round(x.done/x.days*100):100,fresh=!seen.has(x.id);seen.add(x.id);
+return `<article class="${x.left<=0?'done':x.left<=30?'soon':''}${fresh?' in':''}" style="--c:${colour(x.bank)};animation-delay:${i*70}ms">
+<div class="top"><div class="who">${badge(x.bank)}<div><h2>${esc(x.bank)}</h2><div class="mute">${esc(x.nick||'Fixed deposit')}</div></div></div>
+<div class="ring" style="--pc:${pc}" role="img" aria-label="${pc}% of tenure completed"><span>${pc}%<small>time</small></span></div></div>
+<div class="big">${inr(x.mat)}</div><div class="mute">at maturity on ${show(x.end)}</div>
+<span class="tag">${x.left>0?x.left+' days left':x.left===0?'Matures today':'Matured'}</span>
+<dl><div><dt>Principal</dt><dd>${inr(x.p)}</dd></div><div><dt>Interest earned</dt><dd>${inr(x.int)}</dd></div>
+<div><dt>Interest rate</dt><dd>${+x.r}% a year</dd></div><div><dt>Duration</dt><dd>${x.days} days</dd></div>
+<div><dt>Started</dt><dd>${show(day(x.start))}</dd></div></dl>
+<div class="acts"><button data-e="${esc(x.id)}">Edit</button><button data-x="${esc(x.id)}">${armed===x.id?'Tap again to delete':'Delete'}</button></div></article>`}).join(''):ready?'<p class="mute">No deposits yet. Tap “Add FD” to add your first one.</p>':'';
+}
+async function save(id,item){
+ if(col){try{item?await col.doc(id).set(item):await col.doc(id).delete();$('st').textContent='Saved to your account'}catch(e){$('st').textContent='Could not save. Try again.';return false}}
+ list=list.filter(x=>x.id!==id);if(item)list.push({...item,id});
+ if(!col)try{localStorage.setItem('fds',JSON.stringify(list))}catch(e){$('st').textContent='Could not save on this device.'}
+ render();return true;
+}
+function open(x){
+ editing=x?x.id:null;f.reset();
+ if(x)for(const k of['bank','nick','p','r','start','y','m','d','n'])f.elements[k].value=x[k];
+ f.hidden=false;f.scrollIntoView({block:'nearest'});f.elements.bank.focus();
+}
+function pop(text){popEl?.remove();const el=popEl=document.createElement('div');el.className='pop';el.setAttribute('role','status');el.textContent=text;document.body.append(el);setTimeout(()=>el.remove(),2800)}
+$('add').onclick=()=>{if(ready)open()};
+$('cancel').onclick=()=>f.hidden=true;
+$('sort').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(k===key)dir=-dir;else{key=k;dir=SORTS.find(x=>x[0]===k)[2]}render();$('sort').querySelector(`[data-k="${k}"]`).focus()};
+f.onsubmit=async e=>{e.preventDefault();
+ const v=Object.fromEntries(new FormData(f));for(const k of['p','r','y','m','d','n'])v[k]=+v[k];
+ const file=v.logo;delete v.logo;
+ const old=list.find(i=>i.id===editing);if(old?.logo&&old.bank===v.bank)v.logo=old.logo;
+ if(file?.size)try{const img=await createImageBitmap(file),c=document.createElement('canvas'),k=96/Math.max(img.width,img.height);c.width=Math.max(1,img.width*k);c.height=Math.max(1,img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);v.logo=c.toDataURL('image/png')}catch(err){$('st').textContent='Could not read that image. Use a PNG or JPEG.';return}
+ if(!(v.y||v.m||v.d)){$('st').textContent='Enter a duration in years, months or days.';return}
+ const id=editing||'fd'+Date.now();
+ if(!await save(id,v))return;f.hidden=true;
+ pop('✅ '+v.bank+' FD saved: '+inr(v.p));
+ if(file?.size)for(const o of list.filter(i=>i.id!==id&&i.logo&&low(i.bank)===low(v.bank))){const{id:oid,...rest}=o;await save(oid,{...rest,logo:v.logo})}
+};
+$('cards').onpointermove=e=>{const a=e.target.closest('article');if(!a||e.pointerType!=='mouse'||still())return;const b=a.getBoundingClientRect();a.style.transform=`perspective(700px) rotateY(${((e.clientX-b.left)/b.width-.5)*9}deg) rotateX(${(.5-(e.clientY-b.top)/b.height)*9}deg) translateY(-4px)`};
+$('cards').onpointerout=e=>{const a=e.target.closest('article');if(a&&!a.contains(e.relatedTarget))a.style.transform=''};
+$('cards').onclick=e=>{const{e:ed,x}=e.target.dataset;
+ if(ed)open(list.find(i=>i.id===ed));
+ if(x){if(armed===x){armed=null;e.target.closest('article').classList.add('gone');setTimeout(async()=>{if(await save(x))pop('🗑️ FD deleted');else render()},250)}else{armed=x;render()}}
+};
+function makePdf(){
+ const doc=new jspdf.jsPDF({orientation:'landscape'}),rs=v=>'Rs. '+Math.round(v).toLocaleString('en-IN');
+ const cols=[['Bank',10],['Nickname',44],['Principal',76],['Rate',106],['Start',121],['Matures',148],['Days',175],['Interest',190],['Maturity value',220],['Status',255]];
+ let y=36;
+ const line=(cells,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');cells.forEach((c,i)=>doc.text(String(c),cols[i][1],y));y+=8};
+ const head=()=>{doc.setFontSize(9);line(cols.map(c=>c[0]),true);doc.line(10,y-5,287,y-5)};
+ const sum=k=>view.reduce((a,x)=>a+ +x[k],0);
+ doc.setFontSize(16);doc.text('Fixed Deposit Report',10,14);
+ doc.setFontSize(10);doc.text(`Generated ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}. Invested ${rs(sum('p'))}, interest ${rs(sum('int'))}, maturity value ${rs(sum('mat'))}.`,10,22);
+ head();
+ for(const x of view){
+  if(y>190){doc.addPage();y=16;head()}
+  line([doc.splitTextToSize(x.bank,32)[0],doc.splitTextToSize(x.nick||'-',30)[0],rs(x.p),x.r+'%',show(day(x.start)),show(x.end),x.days,rs(x.int),rs(x.mat),x.left>0?x.left+' days left':'Matured']);
+ }
+ if(y>190){doc.addPage();y=16;head()}
+ doc.line(10,y-5,287,y-5);
+ line(['Total',view.length+' FDs',rs(sum('p')),'','','','',rs(sum('int')),rs(sum('mat')),''],true);
+ if(y>195){doc.addPage();y=16}
+ doc.setFontSize(8);doc.text('Maturity values are estimates before TDS and tax.',10,y+4);
+ return doc;
+}
+$('pdf').onclick=async()=>{
+ if(!window.jspdf){$('st').textContent='PDF tool did not load. Reopen the page.';return}
+ try{const doc=makePdf();
+  if(saver)await saver.save({filename:'fd-report.pdf',data:doc.output('blob')});else doc.save('fd-report.pdf');
+ }catch(e){$('st').textContent='PDF was not downloaded.'}
+};
+(async()=>{
+ if(window.claude){saver=await claude.use('downloads');$('pdf').hidden=!saver}else $('pdf').hidden=false;
+})();
+function start(msg){ready=true;$('st').textContent=msg;render()}
+(async()=>{
+ try{
+  const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user');
+  if(user){
+   col=db.collection('data/users/'+await user.id());
+   col.onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));start('Saved to your account')},()=>{$('st').textContent='Could not load your deposits. Reopen the page.'});
+   return;
+  }
+ }catch(e){col=null}
+ try{list=JSON.parse(localStorage.getItem('fds'))||[]}catch(e){}
+ start('Saved in this browser only');
+})();
+</script></body></html>
